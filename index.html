@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>조별 과제 도우미</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- 상단 헤더: 과제명 + D-day + 공유/초기화 -->
+    <header class="app-header card">
+      <div class="header-top">
+        <div class="brand-area">
+          <span class="app-badge">조별 과제 도우미</span>
+          <h1 id="header-project-name" class="project-title">과제 이름을 설정해 주세요</h1>
+          <p id="header-due-text" class="project-subtitle">마감일을 입력하면 D-day가 표시됩니다</p>
+        </div>
+        <div class="dday-box" id="dday-box" aria-live="polite">
+          <span class="dday-label">마감까지</span>
+          <strong class="dday-value" id="dday-value">D-?</strong>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button type="button" id="btn-copy-share" class="btn btn-primary">
+          공유용 텍스트 복사
+        </button>
+        <button type="button" id="btn-reset-all" class="btn btn-danger-outline">
+          전체 초기화
+        </button>
+      </div>
+    </header>
+
+    <!-- 4개 탭 내비게이션 -->
+    <nav class="tab-nav" role="tablist" aria-label="조별 과제 메뉴">
+      <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="setup">
+        조 설정
+      </button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="roles">
+        역할 뽑기
+      </button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="todos">
+        할 일
+      </button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="meetings">
+        회의록
+      </button>
+    </nav>
+
+    <!-- 메인 콘텐츠 -->
+    <main class="tab-panels">
+      <!-- 1. 조 설정 탭 -->
+      <section id="panel-setup" class="tab-panel active" role="tabpanel">
+        <div class="card">
+          <h2 class="card-title">과제 기본 정보</h2>
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="input-project-name">과제 이름</label>
+              <input
+                type="text"
+                id="input-project-name"
+                placeholder="예: 경영학 원론 팀 프로젝트"
+                maxlength="60"
+              />
+            </div>
+            <div class="form-group">
+              <label for="input-due-date">최종 마감일</label>
+              <input type="date" id="input-due-date" />
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header-row">
+            <h2 class="card-title">조원 관리</h2>
+            <span class="count-pill" id="member-count-pill">0명</span>
+          </div>
+
+          <form id="form-add-member" class="inline-form">
+            <input
+              type="text"
+              id="input-member-name"
+              placeholder="조원 이름 입력 (예: 김민수)"
+              maxlength="20"
+              aria-label="조원 이름"
+            />
+            <button type="submit" class="btn btn-primary">추가</button>
+          </form>
+
+          <ul id="member-list" class="chip-list" aria-live="polite"></ul>
+          <p id="member-empty" class="empty-hint">
+            조원을 추가하면 역할 뽑기, 할 일 배정, 회의록 참석자 선택에 자동으로 반영됩니다.
+          </p>
+        </div>
+      </section>
+
+      <!-- 2. 역할 뽑기 탭 -->
+      <section id="panel-roles" class="tab-panel" role="tabpanel" hidden>
+        <div class="card">
+          <div class="card-header-row">
+            <h2 class="card-title">역할 목록</h2>
+            <span class="count-pill" id="role-count-pill">5개</span>
+          </div>
+
+          <form id="form-add-role" class="inline-form">
+            <input
+              type="text"
+              id="input-role-name"
+              placeholder="새 역할 입력 (예: 대본 작성)"
+              maxlength="25"
+              aria-label="새 역할"
+            />
+            <button type="submit" class="btn btn-secondary">역할 추가</button>
+          </form>
+
+          <ul id="role-list" class="chip-list"></ul>
+        </div>
+
+        <div class="card">
+          <div class="card-header-row">
+            <h2 class="card-title">랜덤 역할 배정</h2>
+            <div class="role-draw-actions">
+              <button type="button" id="btn-draw-roles" class="btn btn-primary">
+                역할 뽑기
+              </button>
+              <button type="button" id="btn-redraw-roles" class="btn btn-outline" hidden>
+                다시 뽑기
+              </button>
+            </div>
+          </div>
+          <p class="helper-text">
+            역할이 조원보다 많으면 고르게 나누고, 모든 조원이 최소 1개 이상의 역할을 받습니다.
+          </p>
+
+          <!-- 룰렛 애니메이션 영역 -->
+          <div id="roulette-stage" class="roulette-stage" hidden aria-live="polite">
+            <div class="roulette-spinner">
+              <span class="roulette-badge">추첨 중</span>
+              <div id="roulette-member" class="roulette-member">조원</div>
+              <div class="roulette-arrow">▼</div>
+              <div id="roulette-role" class="roulette-role">역할</div>
+            </div>
+          </div>
+
+          <!-- 배정 결과 -->
+          <div id="assignment-results" class="assignment-grid"></div>
+          <p id="assignment-empty" class="empty-hint">
+            조원과 역할을 확인한 뒤 &ldquo;역할 뽑기&rdquo; 버튼을 눌러 보세요.
+          </p>
+        </div>
+      </section>
+
+      <!-- 3. 할 일 탭 -->
+      <section id="panel-todos" class="tab-panel" role="tabpanel" hidden>
+        <div class="card">
+          <h2 class="card-title">할 일 추가</h2>
+          <form id="form-add-todo" class="todo-form">
+            <div class="form-group">
+              <label for="select-todo-member">담당 조원</label>
+              <select id="select-todo-member" required>
+                <option value="">조원 선택</option>
+              </select>
+            </div>
+            <div class="form-group todo-title-group">
+              <label for="input-todo-title">할 일</label>
+              <input
+                type="text"
+                id="input-todo-title"
+                placeholder="예: 선행 연구 논문 3편 요약"
+                maxlength="80"
+                required
+              />
+            </div>
+            <div class="form-group">
+              <label for="input-todo-due">마감일</label>
+              <input type="date" id="input-todo-due" />
+            </div>
+            <div class="form-group form-submit-wrap">
+              <button type="submit" class="btn btn-primary btn-full">할 일 추가</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="card">
+          <h2 class="card-title">진행률 현황</h2>
+          <div class="overall-progress">
+            <div class="progress-label-row">
+              <strong>전체 진행률</strong>
+              <span id="overall-progress-text">0 / 0 (0%)</span>
+            </div>
+            <div class="progress-track">
+              <div id="overall-progress-bar" class="progress-fill" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <div id="member-progress-list" class="member-progress-list"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header-row">
+            <h2 class="card-title">할 일 체크리스트</h2>
+            <span class="count-pill" id="todo-count-pill">0건</span>
+          </div>
+          <ul id="todo-list" class="todo-list"></ul>
+          <p id="todo-empty" class="empty-hint">아직 등록된 할 일이 없습니다.</p>
+        </div>
+      </section>
+
+      <!-- 4. 회의록 탭 -->
+      <section id="panel-meetings" class="tab-panel" role="tabpanel" hidden>
+        <div class="card">
+          <h2 class="card-title">새 회의록 작성</h2>
+          <form id="form-add-meeting" class="meeting-form">
+            <div class="form-group">
+              <label for="input-meeting-date">회의 날짜</label>
+              <input type="date" id="input-meeting-date" required />
+            </div>
+
+            <div class="form-group">
+              <span class="field-label">참석자</span>
+              <div id="meeting-attendees-box" class="attendees-grid"></div>
+            </div>
+
+            <div class="form-group">
+              <label for="input-meeting-decisions">결정 사항</label>
+              <textarea
+                id="input-meeting-decisions"
+                rows="3"
+                placeholder="이번 회의에서 합의한 내용을 적어 주세요"
+                required
+              ></textarea>
+            </div>
+
+            <div class="form-group">
+              <label for="input-meeting-next">다음까지 할 일</label>
+              <textarea
+                id="input-meeting-next"
+                rows="2"
+                placeholder="다음 회의 전까지 각자 해 올 내용을 적어 주세요"
+              ></textarea>
+            </div>
+
+            <button type="submit" class="btn btn-primary">회의록 저장</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="card-header-row">
+            <h2 class="card-title">회의록 목록</h2>
+            <span class="count-pill" id="meeting-count-pill">0건</span>
+          </div>
+          <div id="meeting-list" class="meeting-list"></div>
+          <p id="meeting-empty" class="empty-hint">작성된 회의록이 없습니다.</p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- 알림 토스트 -->
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <!-- 전체 초기화 확인 창 -->
+  <div id="confirm-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="confirm-title" hidden>
+    <div class="modal-card">
+      <h3 id="confirm-title" class="modal-title">전체 데이터를 초기화할까요?</h3>
+      <p class="modal-desc">
+        과제 정보, 조원, 역할 배정, 할 일, 회의록이 모두 삭제되며 되돌릴 수 없습니다.
+      </p>
+      <div class="modal-actions">
+        <button type="button" id="btn-confirm-cancel" class="btn btn-outline">취소</button>
+        <button type="button" id="btn-confirm-ok" class="btn btn-danger">초기화하기</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
